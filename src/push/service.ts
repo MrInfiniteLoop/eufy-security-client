@@ -587,6 +587,18 @@ export class PushNotificationService extends TypedEmitter<PushNotificationServic
           normalizedMessage.alarm_delay = platformPushData.alarm_delay;
           normalizedMessage.sound_alarm =
             platformPushData.alarm !== undefined ? (platformPushData.alarm === 1 ? true : false) : undefined;
+          if (platformPushData.rec_content?.[0]?.str_extra) {
+            try {
+              const strExtra = JSON.parse(platformPushData.rec_content[0].str_extra);
+              if (strExtra.event_type !== undefined) normalizedMessage.alarm_type = strExtra.event_type;
+            } catch (err) {
+              const error = ensureError(err);
+              rootPushLogger.error(`Normalize push message - rec_content str_extra - Error`, {
+                error: getError(error),
+                message: message,
+              });
+            }
+          }
         } else if (
           Device.isBatteryDoorbell(normalizedMessage.type) ||
           Device.isWiredDoorbellDual(normalizedMessage.type)

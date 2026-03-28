@@ -321,6 +321,12 @@ export interface PushMessage {
   pin?: string;
 }
 
+export interface PlatformPushRecContent {
+  str_extra?: string;
+  trigger_type?: number;
+  storage_type?: number;
+}
+
 export interface PlatformPushMode {
   a: number;
   alarm: number;
@@ -354,6 +360,7 @@ export interface PlatformPushMode {
   trigger_time: number;
   alarm_delay: number;
   person_id: number;
+  rec_content?: PlatformPushRecContent[];
 }
 
 export interface AlarmPushData {

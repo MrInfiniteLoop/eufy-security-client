@@ -107,6 +107,7 @@ import {
 import { DecimalToRGBColor, eslTimestamp, getCurrentTimeInSeconds, isCharging } from "../p2p/utils";
 import {
   CusPushEvent,
+  CusPushAlarmType,
   DoorbellPushEvent,
   LockPushEvent,
   IndoorPushEvent,
@@ -3229,6 +3230,31 @@ export class Camera extends Device {
             eventDurationSeconds: eventDurationSeconds,
           });
         }
+      } else if (
+        message.event_type === CusPushEvent.ALARM &&
+        message.device_sn === this.getSerial() &&
+        message.alarm_type === CusPushAlarmType.GSENSOR
+      ) {
+        // S330+HB3 anti-theft/tamper push: event_type=ALARM (10), alarm_type=GSENSOR (2) from rec_content[0].str_extra
+        try {
+          this.updateProperty(PropertyName.DeviceTamperingAlert, true);
+          this.clearEventTimeout(DeviceEvent.TamperingAlert);
+          this.eventTimeouts.set(
+            DeviceEvent.TamperingAlert,
+            setTimeout(async () => {
+              this.updateProperty(PropertyName.DeviceTamperingAlert, false);
+              this.eventTimeouts.delete(DeviceEvent.TamperingAlert);
+            }, eventDurationSeconds * 1000)
+          );
+        } catch (err) {
+          const error = ensureError(err);
+          rootHTTPLogger.debug(`Camera process push notification - CusPushEvent.ALARM anti-theft - Error`, {
+            error: getError(error),
+            deviceSN: this.getSerial(),
+            message: JSON.stringify(message),
+            eventDurationSeconds: eventDurationSeconds,
+          });
+        }
       } else if (message.msg_type === DeviceType.HB3) {
         if (message.device_sn === this.getSerial()) {
           try {
@@ -3464,7 +3490,6 @@ export class Camera extends Device {
                   "Camera process push notification - Unhandled homebase3 camera push event",
                   message
                 );
-                break;
             }
           } catch (err) {
             const error = ensureError(err);
